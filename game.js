@@ -334,7 +334,7 @@ function openPanel(id) {
   if (id === 'shop') renderShop();
 }
 for (const b of document.querySelectorAll('.close')) b.onclick = () => openPanel(null);
-$('playBtn').onclick = () => { initAudio(); openPanel(null); };
+$('playBtn').onclick = () => { initAudio(); openPanel(null); toast('Táhni prstem po obrazovce a otáčíš kameru.'); };
 $('setBtn').onclick = () => openPanel('settings');
 $('baseBtn').onclick = () => openPanel('shop');
 $('exitBtn').onclick = () => toggleFoot();
@@ -530,19 +530,59 @@ function mine(dt) {
   }
 }
 
+/* camera: straight behind by default; drag to look around, pinch / mouse wheel to zoom */
+const RETURN_DELAY = 1.5;            // seconds without touching before it goes back
+const view = { yaw: 0, pitch: 0, zoom: 1, idle: 0 };
+const fingers = new Map();
+const canvas = $('scene');
+const spread = () => { const [p, q] = [...fingers.values()]; return Math.hypot(p.x - q.x, p.y - q.y); };
+canvas.addEventListener('pointerdown', e => {
+  if (e.button > 0) return;
+  canvas.setPointerCapture(e.pointerId);
+  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  view.idle = 0;
+});
+canvas.addEventListener('pointermove', e => {
+  const f = fingers.get(e.pointerId);
+  if (!f) return;
+  if (fingers.size === 1) {
+    view.yaw -= (e.clientX - f.x) * 0.008;
+    view.yaw = Math.atan2(Math.sin(view.yaw), Math.cos(view.yaw));
+    view.pitch = clamp(view.pitch + (e.clientY - f.y) * 0.005, -0.5, 0.8);
+    f.x = e.clientX; f.y = e.clientY;
+  } else {
+    const before = spread();
+    f.x = e.clientX; f.y = e.clientY;
+    const after = spread();
+    if (before && after) view.zoom = clamp(view.zoom * before / after, 0.6, 2);
+  }
+  view.idle = 0;
+});
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'])
+  canvas.addEventListener(ev, e => fingers.delete(e.pointerId));
+canvas.addEventListener('wheel', e => { view.zoom = clamp(view.zoom * (e.deltaY > 0 ? 1.1 : 0.9), 0.6, 2); view.idle = 0; }, { passive: true });
+
 const camPos = new THREE.Vector3(), look = new THREE.Vector3();
 let first = true;
 function updateCamera(dt) {
+  if (!fingers.size && (view.idle += dt) > RETURN_DELAY) {
+    const k = Math.exp(-dt * 4);
+    view.yaw *= k; view.pitch *= k; view.zoom = 1 + (view.zoom - 1) * k;
+  }
   const p = playerPos(), a = (onFoot ? driver : car).rotation.y;
   const portrait = camera.aspect < 1;
-  let dist = [10, 17, 4][camMode], h = [8.5, 15, 26][camMode];
+  let dist = [9.5, 17, 4][camMode], h = [10, 15, 26][camMode];
   if (onFoot) { dist *= 0.65; h *= 0.65; }
   if (portrait) { dist *= 1.2; h *= 1.2; }
-  const side = onFoot || camMode === 2 ? a : a + 0.45; // slightly from the side so the drill is visible
-  camPos.set(p.x - Math.sin(side) * dist, h, p.z - Math.cos(side) * dist);
+  const radius = Math.hypot(dist, h - 1) * view.zoom;
+  const pitch = clamp(Math.atan2(h - 1, dist) + view.pitch, 0.15, 1.45);
+  const yaw = a + view.yaw, flat = Math.cos(pitch) * radius;
+  camPos.set(p.x - Math.sin(yaw) * flat, 1 + Math.sin(pitch) * radius, p.z - Math.cos(yaw) * flat);
   if (first) { camera.position.copy(camPos); first = false; }
-  else camera.position.lerp(camPos, 1 - Math.exp(-dt * 5));
-  look.set(p.x + Math.sin(a) * 3, portrait ? 0 : 1, p.z + Math.cos(a) * 3);
+  else camera.position.lerp(camPos, 1 - Math.exp(-dt * (fingers.size ? 14 : 5)));
+  // look ahead in the default view, at the vehicle itself when looking around
+  const ahead = 3 * Math.max(0, Math.cos(view.yaw));
+  look.set(p.x + Math.sin(a) * ahead, portrait ? 0 : 1, p.z + Math.cos(a) * ahead);
   camera.lookAt(look);
   sun.position.set(p.x + 20, 35, p.z + 12);
   sun.target.position.copy(p);
