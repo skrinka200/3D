@@ -85,14 +85,7 @@ const cyl = (r1, r2, h, c, x, y, z, p, seg = 12) => mesh(new THREE.CylinderGeome
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const ground = mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   ground.castShadow = false;
-  for (let i = 0; i < 70; i++) {          // mountains around the map
-    const a = i / 70 * Math.PI * 2, r = rnd(112, 128), h = rnd(10, 30);
-    mesh(new THREE.ConeGeometry(rnd(9, 16), h, 6), mat(0x76604e, { flatShading: true }), Math.cos(a) * r, h / 2 - 1, Math.sin(a) * r);
-  }
-  for (let i = 0; i < 220; i++) {         // pebbles
-    const p = mesh(new THREE.DodecahedronGeometry(rnd(0.1, 0.4)), mat(0x8d7864), rnd(-WORLD, WORLD), 0.1, rnd(-WORLD, WORLD));
-    p.castShadow = false;
-  }
+  Models.scenery(scene, WORLD);
 }
 
 /* base: sell pad + building */
@@ -103,75 +96,23 @@ const building = { x: 0, z: -10, r: 4.2 };
   pad.castShadow = false;
   const ring = mesh(new THREE.TorusGeometry(BASE.r, 0.18, 8, 60), mat(0xffb627, { emissive: 0x553300 }), 0, 0.12, 0);
   ring.rotation.x = Math.PI / 2;
-  box(7, 3.6, 4.5, 0xd9dde5, 0, 1.8, building.z);
-  box(7.6, 0.5, 5.1, 0xc7452f, 0, 3.85, building.z);
-  box(2.4, 2.3, 0.2, 0x39404e, 0, 1.15, building.z + 2.3);
-  cyl(0.15, 0.15, 6, 0x999999, 4.6, 3, building.z);
-  box(2, 1.1, 0.12, 0xffb627, 5.6, 5.4, building.z);
+  Models.base(scene, building.z);
 }
 
 /* ---------- drill vehicle ---------- */
-const car = new THREE.Group();
-const drillHead = new THREE.Group();
-const wheels = [];
+const { car, drillHead, roll, beacon } = Models.vehicle();
 const driver = new THREE.Group();
-{
-  for (const sx of [-1.25, 1.25]) {
-    box(0.65, 0.75, 3.9, 0x23262e, sx, 0.55, 0, car);
-    for (const z of [-1.4, -0.47, 0.47, 1.4]) {
-      const w = cyl(0.42, 0.42, 0.74, 0x6b7280, sx, 0.48, z, car, 8);
-      w.rotation.z = Math.PI / 2;
-      wheels.push(w);
-    }
-  }
-  box(2.1, 0.7, 3.5, 0xf2a900, 0, 1.15, 0, car);
-  box(1.7, 1.2, 1.5, 0xf2a900, 0, 2.05, -0.3, car);
-  box(1.74, 0.65, 1.2, 0x7fd0ff, 0, 2.2, -0.3, car);
-  box(1.4, 0.68, 1.54, 0x7fd0ff, 0, 2.2, -0.3, car);
-  box(1.9, 0.16, 1.7, 0x333844, 0, 2.73, -0.3, car);
-  cyl(0.16, 0.16, 1.3, 0x444a55, 0.7, 2.1, -1.45, car);
-  mesh(new THREE.SphereGeometry(0.16), mat(0xff5533, { emissive: 0xaa2200 }), -0.6, 2.92, -0.3, car);
-  box(1.6, 0.5, 0.5, 0x444a55, 0, 1.15, 1.95, car);
-  // drill: cone + spiral, spins around its own axis (+z)
-  const cone = mesh(new THREE.ConeGeometry(0.85, 1.9, 14), mat(0xb8c0cc, { flatShading: true }), 0, 0, 0.95, drillHead);
-  cone.rotation.x = Math.PI / 2;
-  const pts = [];
-  for (let i = 0; i <= 90; i++) {
-    const t = i / 90, a = t * Math.PI * 7, r = 0.87 * (1 - t) + 0.03;
-    pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, t * 1.9));
-  }
-  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 120, 0.08, 6), mat(0x5b6370), 0, 0, 0, drillHead);
-  drillHead.position.set(0, 1.25, 2.15);
-  drillHead.scale.set(1.3, 1.3, 1.15);
-  car.add(drillHead);
-}
 car.position.set(S.pos.x, 0, S.pos.z);
 car.rotation.y = S.pos.a;
 scene.add(car);
 
-function person(g) {
-  const legs = [];
-  for (const x of [-0.18, 0.18]) {
-    const leg = new THREE.Group();
-    leg.position.set(x, 0.8, 0);
-    box(0.25, 0.8, 0.3, 0x2f4a7a, 0, -0.4, 0, leg);
-    g.add(leg); legs.push(leg);
-  }
-  box(0.7, 0.75, 0.4, 0xe8702a, 0, 1.18, 0, g);
-  mesh(new THREE.SphereGeometry(0.28, 12, 10), mat(0xf0c29a), 0, 1.82, 0, g);
-  mesh(new THREE.SphereGeometry(0.31, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xffd51f), 0, 1.9, 0, g);
-  box(0.12, 0.1, 0.06, 0xffffff, 0, 1.98, 0.29, g);
-  return legs;
-}
-const legs = person(driver);
+const { legs, arms } = Models.miner(driver);
 driver.visible = false;
 scene.add(driver);
 let onFoot = false;
 
 /* ---------- ores & crystals ---------- */
 const ores = [];
-const shardGeo = new THREE.OctahedronGeometry(0.5);
-const rockGeo = new THREE.DodecahedronGeometry(1);
 function freeSpot(min, max) {
   let x, z, tries = 0;
   do {
@@ -194,16 +135,7 @@ function spawn(o, at) {
   o.g.visible = true;
 }
 function makeOre(type, at) {
-  const t = ORES[type], g = new THREE.Group();
-  const stone = mesh(rockGeo, mat(0x6e645c, { flatShading: true }), 0, 0.45, 0, g);
-  stone.scale.set(1, 0.75, 1);
-  const shard = mat(t.color, { flatShading: true, emissive: t.color, emissiveIntensity: type === 'coal' ? 0 : 0.3 });
-  for (let i = 0; i < 8; i++) {
-    const a = i * 2.4, up = 0.35 + (i % 4) * 0.25, r = Math.sqrt(1 - ((up - 0.45) / 0.9) ** 2) * 0.9;
-    const s = mesh(shardGeo, shard, Math.cos(a) * r, up, Math.sin(a) * r, g);
-    s.rotation.set(rnd(0, 3), rnd(0, 3), 0);
-    s.scale.setScalar(rnd(0.5, 0.85));
-  }
+  const g = Models.ore(type, ORES[type].color);
   scene.add(g);
   const o = { type, g, respawn: 0 };
   spawn(o, at);
@@ -214,15 +146,14 @@ makeOre('coal', [12, 12]); makeOre('coal', [-14, 8]); makeOre('iron', [0, 22]);
 for (const [type, t] of Object.entries(ORES)) for (let i = 0; i < t.count; i++) makeOre(type);
 
 const crystals = [];
-const crystalMat = mat(0xff5fd2, { emissive: 0x8a1a6a, flatShading: true });
 function placeCrystal(c, at) {
   const [x, z] = at || freeSpot(14, 60);
   c.m.position.set(x, 0.8, z);
   c.m.visible = true;
 }
 for (let i = 0; i < 24; i++) {
-  const c = { m: mesh(shardGeo, crystalMat), respawn: 0 };
-  c.m.scale.set(0.7, 1.2, 0.7);
+  const c = { m: Models.crystal(), respawn: 0 };
+  scene.add(c.m);
   placeCrystal(c, i === 0 ? [-7, 15] : null);
   crystals.push(c);
 }
@@ -245,28 +176,31 @@ function burst(p, color) {
   d.m.visible = true;
 }
 
-/* ---------- audio ---------- */
-let audio = null;
-function initAudio() {
-  if (audio) { audio.ctx.resume(); return; }
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return;
-  const ctx = new AC();
-  const voice = type => {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = type; g.gain.value = 0; o.connect(g).connect(ctx.destination); o.start();
-    return { o, g };
-  };
-  audio = { ctx, motor: voice('sawtooth'), drill: voice('square') };
+/* exhaust smoke */
+const smoke = [];
+const smokeGeo = new THREE.SphereGeometry(0.22, 7, 6);
+for (let i = 0; i < 18; i++) {
+  const m = new THREE.Mesh(smokeGeo, new THREE.MeshBasicMaterial({ color: 0x55585f, transparent: true, depthWrite: false }));
+  m.visible = false; scene.add(m);
+  smoke.push({ m, life: 0 });
 }
-function beep(freq) {
-  if (!audio || !S.opt.sound) return;
-  const { ctx } = audio, o = ctx.createOscillator(), g = ctx.createGain();
-  o.frequency.value = freq;
-  g.gain.setValueAtTime(0.12, ctx.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
-  o.connect(g).connect(ctx.destination);
-  o.start(); o.stop(ctx.currentTime + 0.2);
+let sNext = 0, sClock = 0;
+function updateSmoke(dt) {
+  if (!onFoot && (sClock -= dt) <= 0) {
+    sClock = down('gas') ? 0.09 : 0.35;
+    const p = smoke[sNext++ % smoke.length];
+    car.updateMatrixWorld();
+    p.m.position.set(0.68, 3.2, -1.35).applyMatrix4(car.matrixWorld);
+    p.life = 1.4;
+  }
+  for (const p of smoke) {
+    p.life -= dt;
+    p.m.visible = p.life > 0;
+    if (!p.m.visible) continue;
+    p.m.position.y += dt * 1.4;
+    p.m.scale.setScalar(0.6 + (1.4 - p.life) * 1.3);
+    p.m.material.opacity = p.life * 0.3;
+  }
 }
 
 /* ---------- input ---------- */
@@ -303,7 +237,7 @@ const KEYS = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'brake', KeyS: 'brake', A
 addEventListener('keydown', e => {
   if (e.code === 'Escape') { openPanel(anyPanel() ? null : 'settings'); return; }
   if (anyPanel()) return;
-  if (KEYS[e.code]) { key[KEYS[e.code]] = true; e.preventDefault(); initAudio(); }
+  if (KEYS[e.code]) { key[KEYS[e.code]] = true; e.preventDefault(); Sfx.init(); }
   if (e.code === 'KeyE' && !e.repeat) toggleFoot();
   if (e.code === 'KeyB' && !e.repeat && nearBase()) openPanel('shop');
 });
@@ -334,7 +268,7 @@ function openPanel(id) {
   if (id === 'shop') renderShop();
 }
 for (const b of document.querySelectorAll('.close')) b.onclick = () => openPanel(null);
-$('playBtn').onclick = () => { initAudio(); openPanel(null); toast('Táhni prstem po obrazovce a otáčíš kameru.'); };
+$('playBtn').onclick = () => { Sfx.init(); openPanel(null); toast('Táhni prstem po obrazovce a otáčíš kameru.'); };
 $('setBtn').onclick = () => openPanel('settings');
 $('baseBtn').onclick = () => openPanel('shop');
 $('exitBtn').onclick = () => toggleFoot();
@@ -369,7 +303,7 @@ function renderShop() {
     b.onclick = () => {
       S.money -= price(k); S.up[k]++;
       if (k === 'tank') S.fuel = tankMax();
-      beep(880); save(); renderShop();
+      Sfx.play('upgrade'); save(); renderShop();
     };
     row.appendChild(b);
     list.appendChild(row);
@@ -379,7 +313,7 @@ $('sellBtn').onclick = () => {
   const v = cargoValue();
   S.money += v;
   for (const k in S.cargo) S.cargo[k] = 0;
-  beep(1200); toast(`Prodáno za ${v} $`); save(); renderShop();
+  Sfx.play('sell'); toast(`Prodáno za ${v} $`); save(); renderShop();
 };
 
 function applySteerMode() {
@@ -421,11 +355,13 @@ function toggleFoot(force) {
     driver.rotation.y = a;
     driver.visible = true;
     onFoot = true; speed = 0;
+    Sfx.play('door');
     toast('Jdeš pěšky. Sbírej růžové krystaly.');
   } else {
     if (!force && driver.position.distanceTo(car.position) > 4.5) return toast('Pojď blíž k vrtáku.');
     driver.visible = false;
     onFoot = false;
+    Sfx.play('door');
   }
   $('exitBtn').textContent = onFoot ? '🚜 Nastoupit' : '🚶 Vystoupit';
   $('drill').classList.toggle('hidden', onFoot);
@@ -475,10 +411,11 @@ function drive(dt, turn) {
   car.position.x += Math.sin(car.rotation.y) * speed * dt;
   car.position.z += Math.cos(car.rotation.y) * speed * dt;
   if (pushOut(car.position, 1.8, false)) speed *= Math.max(0, 1 - dt * 8);
-  for (const w of wheels) w.rotation.x += speed * dt * 2;
+  roll(speed * dt + turn * dt * 0.8);
   S.fuel = Math.max(0, S.fuel - (Math.abs(speed) * 0.045 + Math.abs(turn) * 0.1) * dt);
 }
 
+let stepClock = 0;
 function walk(dt, turn) {
   const dir = down('gas') ? 1 : down('brake') ? -0.6 : 0;
   driver.rotation.y += turn * dt * 2.6;
@@ -487,10 +424,12 @@ function walk(dt, turn) {
   pushOut(driver.position, 0.5, true);
   const swing = dir ? Math.sin(performance.now() / 90) * 0.6 : 0;
   legs[0].rotation.x = swing; legs[1].rotation.x = -swing;
+  arms[0].rotation.x = -swing; arms[1].rotation.x = swing;
+  if (dir && (stepClock -= dt) <= 0) { stepClock = 0.29; Sfx.play('step'); }
   for (const c of crystals) {
     if (c.m.visible && Math.hypot(c.m.position.x - driver.position.x, c.m.position.z - driver.position.z) < 1.3) {
       c.m.visible = false; c.respawn = 90;
-      S.money += 15; beep(1500); toast('Krystal +15 $');
+      S.money += 15; Sfx.play('crystal'); toast('Krystal +15 $');
     }
   }
 }
@@ -520,13 +459,18 @@ function mine(dt) {
   if (Math.random() < dt * 25) burst(tip, t.color);
   const due = Math.min(target.units, Math.floor((1 - target.hp / target.max) * target.units + 1e-6));
   while (target.given < due && cargoCount() < capacity()) {
-    target.given++; S.cargo[target.type]++; beep(500 + t.value * 5);
+    target.given++; S.cargo[target.type]++; Sfx.play('ore');
+    if (cargoCount() >= capacity()) Sfx.play('full');
   }
   target.g.scale.setScalar(target.size * (0.5 + 0.5 * Math.max(0, target.hp / target.max)));
   if (target.hp <= 0) {
     // if the cargo filled up first, leave a sliver so nothing is lost
     if (target.given < target.units) target.hp = 0.01;
-    else { target.g.visible = false; target.respawn = 45; target = null; }
+    else {
+      for (let i = 0; i < 16; i++) burst(tip, i % 2 ? t.color : 0x75685d);
+      Sfx.play('break');
+      target.g.visible = false; target.respawn = 45; target = null;
+    }
   }
 }
 
@@ -641,14 +585,14 @@ function step(dt) {
       d.m.position.addScaledVector(d.v, dt);
       d.m.visible = d.life > 0;
     }
+    updateSmoke(dt);
+    beacon.visible = performance.now() % 900 < 600;
   }
-  if (audio) {
-    const on = S.opt.sound && !anyPanel() && !document.hidden, now = audio.ctx.currentTime;
-    audio.motor.o.frequency.setTargetAtTime(45 + Math.abs(speed) * 7, now, 0.05);
-    audio.motor.g.gain.setTargetAtTime(on && !onFoot ? 0.025 : 0, now, 0.05);
-    audio.drill.o.frequency.setTargetAtTime(target ? 130 + rnd(-30, 30) : 220, now, 0.02);
-    audio.drill.g.gain.setTargetAtTime(on && drilling ? 0.035 : 0, now, 0.03);
-  }
+  Sfx.update({
+    enabled: S.opt.sound && !document.hidden,
+    paused: anyPanel(),
+    engine: !onFoot, speed, throttle: !onFoot && !!down('gas'), drilling, contact: drilling && !!target,
+  });
 }
 
 function resize() {
@@ -673,7 +617,7 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 addEventListener('pagehide', save);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); save(); audio?.ctx.suspend(); } else audio?.ctx.resume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); save(); Sfx.suspend(); } else Sfx.resume(); });
 
 /* ---------- PWA ---------- */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(() => {});
