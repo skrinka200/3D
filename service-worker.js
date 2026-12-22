@@ -1,7 +1,7 @@
 // Po úpravě hry zvyš číslo verze, aby si hráči stáhli novou.
-const CACHE = 'vrtac3d-v1';
-const FILES = ['./', 'index.html', 'style.css', 'game.js', 'manifest.json', 'vendor/three.min.js',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable.png'];
+const CACHE = 'vrtac3d-v2';
+const FILES = ['./', 'index.html', 'style.css', 'game.js', 'manifest.json', 'three.min.js',
+  'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
