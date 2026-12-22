@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Vrtač 3D</title>
+<meta name="theme-color" content="#1b1f2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="hud">
+  <div id="stats">
+    <div class="money">💰 <b id="money">0</b> $</div>
+    <div class="bar"><span id="cargoBar"></span><em id="cargoTxt"></em></div>
+    <div class="bar fuel"><span id="fuelBar"></span><em id="fuelTxt"></em></div>
+    <div id="cargoList"></div>
+  </div>
+  <div id="right">
+    <div class="row">
+      <button id="camBtn" class="icon" aria-label="Kamera">🎥</button>
+      <button id="setBtn" class="icon" aria-label="Nastavení">⚙️</button>
+    </div>
+    <canvas id="map" width="130" height="130"></canvas>
+  </div>
+</div>
+
+<div id="target" class="hidden"><div id="targetName"></div><div class="bar"><span id="targetBar"></span></div></div>
+<div id="toast"></div>
+
+<div id="actions">
+  <button id="towBtn" class="act hidden">🚁 Odtáhnout na základnu</button>
+  <button id="baseBtn" class="act gold hidden">🏪 Obchod</button>
+  <button id="exitBtn" class="act">🚶 Vystoupit</button>
+</div>
+
+<div id="controls">
+  <div id="steer">
+    <div id="arrows">
+      <button id="left" class="ctl" aria-label="Doleva">◀</button>
+      <button id="rightArrow" class="ctl" aria-label="Doprava">▶</button>
+    </div>
+    <div id="wheel" class="hidden" aria-label="Volant">
+      <svg viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="44" fill="none" stroke="#222a38" stroke-width="11"/>
+        <circle cx="50" cy="50" r="44" fill="none" stroke="#aab4c8" stroke-width="2"/>
+        <path d="M8 50 H92 M50 50 V92" stroke="#3a455a" stroke-width="9"/>
+        <circle cx="50" cy="50" r="13" fill="#ffb627"/>
+        <rect x="46" y="1" width="8" height="11" rx="2" fill="#ffb627"/>
+      </svg>
+    </div>
+  </div>
+  <div id="pedals">
+    <button id="drill" class="ctl drill">⛏<small>VRTAT</small></button>
+    <button id="brake" class="ctl brake">⏹<small>BRZDA</small></button>
+    <button id="gas" class="ctl gas">▲<small>PLYN</small></button>
+  </div>
+</div>
+
+<div id="shop" class="panel hidden">
+  <div class="card">
+    <header><h2>Základna</h2><button class="close">✕</button></header>
+    <button id="sellBtn" class="big">Prodat náklad</button>
+    <h3>Upgrady</h3>
+    <div id="upgrades"></div>
+    <p class="hint">Na základně se nádrž plní zdarma.</p>
+  </div>
+</div>
+
+<div id="settings" class="panel hidden">
+  <div class="card">
+    <header><h2>Nastavení</h2><button class="close">✕</button></header>
+    <label>Řízení
+      <select id="optSteer"><option value="arrows">Šipky</option><option value="wheel">Volant</option></select>
+    </label>
+    <label>Citlivost řízení <input id="optSens" type="range" min="0.5" max="1.6" step="0.1"></label>
+    <label>Zvuk <input id="optSound" type="checkbox"></label>
+    <label>Stíny (vypni, když se hra seká) <input id="optShadows" type="checkbox"></label>
+    <button id="fullBtn" class="big alt">Celá obrazovka</button>
+    <button id="installBtn" class="big alt hidden">Nainstalovat hru</button>
+    <button id="resetBtn" class="big danger">Smazat postup</button>
+    <p class="hint">Klávesnice: WASD nebo šipky, mezerník vrtá, E vystoupit/nastoupit, B obchod.</p>
+  </div>
+</div>
+
+<div id="start" class="panel">
+  <div class="card">
+    <h1>⛏ Vrtač 3D</h1>
+    <ol>
+      <li>Dojeď vrtákem k rudě a drž <b>VRTAT</b>.</li>
+      <li>Plný náklad odvez na <b>základnu</b> (žlutý bod na mapě) a prodej.</li>
+      <li>Kup upgrady. Zlato a diamanty chtějí lepší vrták.</li>
+      <li>Vystup a sbírej růžové krystaly pěšky.</li>
+    </ol>
+    <button id="playBtn" class="big">Hrát</button>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

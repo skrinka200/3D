@@ -1,0 +1,15 @@
+VRTAC 3D - jak spustit
+
+Na webu (a pak na mobilu):
+  Nahraj cely obsah slozky na hosting s HTTPS, napr. https://app.netlify.com/drop
+  (staci pretahnout slozku), GitHub Pages nebo vlastni web.
+  Na mobilu otevri adresu:
+    Android (Chrome): menu > Pridat na plochu / Nainstalovat
+    iPhone (Safari): Sdilet > Pridat na plochu
+
+Na pocitaci pro zkousku:
+  v teto slozce spust:  python -m http.server 8000
+  a otevri:             http://localhost:8000
+
+Pouhe dvojkliknuti na index.html hru spusti, ale bez instalace a offline rezimu.
+Po kazde uprave souboru zvys verzi v service-worker.js (vrtac3d-v2 ...).
